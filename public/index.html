@@ -34,7 +34,7 @@ label{display:block;margin-top:14px;font-weight:600;font-size:14px}
 .card .ic{width:46px;height:46px;border-radius:10px;display:grid;place-items:center;background:#eef3ff;font-size:24px}
 footer{text-align:center;color:var(--mu);font-size:13px;padding:24px}
 </style></head><body>
-<header onclick="home()">PDF<span>Desk</span></header>
+<header onclick="goHome()">PDF<span>Desk</span></header>
 <main id="app"></main>
 <footer>Your files are deleted from the server right after processing.</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
@@ -91,11 +91,16 @@ img:{c:'Convert',i:'🖼️',n:'JPG/PNG to PDF',d:'Turn images into a PDF, one p
 };
 let cat='All';
 const CATS=['All','Organize','Optimize','Convert','Edit','Security'];
-function setCat(c){cat=c;home()}
-function home(){cur=null;files=[];app.innerHTML='<h1>Every PDF tool you need</h1><p class="sub">Free and runs on your own server.</p><div class="chips">'+CATS.map(c=>`<button class="chip${c===cat?' on':''}" onclick="setCat('${c}')">${c}</button>`).join('')+'</div><div class="grid">'+Object.entries(T).filter(([k,t])=>cat==='All'||t.c===cat).map(([k,t])=>`<div class="card" style="${t.srv&&!SRV?'opacity:.45;pointer-events:none':''}" onclick="open_('${k}')"><div class="ic">${t.i}</div><b>${t.n}</b><small>${t.d}${t.srv&&!SRV?' (needs the server backend)':''}</small></div>`).join('')+'</div>'}
-function open_(k){cur=k;files=[];draw()}
+function setCat(c){cat=c;history.replaceState({cat:c},'','#/?cat='+encodeURIComponent(c));home()}
+function hashTool(){const m=location.hash.match(/^#\/tool\/([\w-]+)/);return m&&T[m[1]]?m[1]:null}
+function hashCat(){const m=location.hash.match(/^#\/\?cat=([^&]+)/);if(!m)return null;try{return decodeURIComponent(m[1])}catch(e){return null}}
+function goHome(){const h='#/?cat='+encodeURIComponent(cat);if(location.hash!==h)history.pushState({cat},'',h);cur=null;home();scrollTo(0,0)}
+function route(){const c=hashCat();if(c&&CATS.includes(c))cat=c;const k=hashTool();if(k){if(cur!==k)files=[];cur=k;document.title=T[k].n+' – PDFDesk';draw()}else home();scrollTo(0,0)}
+addEventListener('popstate',route);
+function home(){document.title='PDFDesk – Free PDF tools';cur=null;files=[];app.innerHTML='<h1>Every PDF tool you need</h1><p class="sub">Free and runs on your own server.</p><div class="chips">'+CATS.map(c=>`<button class="chip${c===cat?' on':''}" onclick="setCat('${c}')">${c}</button>`).join('')+'</div><div class="grid">'+Object.entries(T).filter(([k,t])=>cat==='All'||t.c===cat).map(([k,t])=>`<div class="card" style="${t.srv&&!SRV?'opacity:.45;pointer-events:none':''}" onclick="open_('${k}')"><div class="ic">${t.i}</div><b>${t.n}</b><small>${t.d}${t.srv&&!SRV?' (needs the server backend)':''}</small></div>`).join('')+'</div>'}
+function open_(k){if(cur!==k)files=[];cur=k;const h='#/tool/'+k;if(location.hash!==h)history.pushState({tool:k},'',h);document.title=T[k].n+' – PDFDesk';draw();scrollTo(0,0)}
 function draw(msg,cls){const t=T[cur],need=t.min||1;
- app.innerHTML=`<div class="panel"><button class="back" onclick="home()">← All tools</button><h2 style="margin:0 0 4px">${t.n}</h2><p style="color:var(--mu);margin:0 0 16px">${t.d}</p>
+ app.innerHTML=`<div class="panel"><button class="back" onclick="goHome()">← All tools</button><h2 style="margin:0 0 4px">${t.n}</h2><p style="color:var(--mu);margin:0 0 16px">${t.d}</p>
  <label class="drop" id="dz">Select ${t.multi?'files':'a file'} or drop here<input type="file" id="fi" accept="${t.acc}" ${t.multi?'multiple':''}></label>
  ${files.map((f,i)=>`<div class="f"><span class="fn">${esc(f.name)}</span><span class="fb">${t.multi&&files.length>1?`<button onclick="mv(${i},-1)">↑</button><button onclick="mv(${i},1)">↓</button>`:''}<button onclick="rm(${i})">✕</button></span></div>`).join('')}
  ${t.opts||''}<button class="go" id="go" ${files.length<need?'disabled':''} onclick="run()">${t.n}</button><div class="${cls||''}">${msg||''}</div></div>`;
@@ -108,5 +113,5 @@ async function run(){const b=$('#go');b.disabled=true;b.textContent='Processing�
  try{const out=await T[cur].run();for(const[bytes,name]of out){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4e3)}
  const r=$('#r')?.value;draw('Done! Your download has started.'+(note?' '+note:''),'ok');if($('#r'))$('#r').value=r}
  catch(e){b.disabled=false;b.textContent=T[cur].n;$('.panel').lastElementChild.className='err';$('.panel').lastElementChild.textContent='Error: '+e.message}}
-home();
+if(hashTool()){cur=hashTool();document.title=T[cur].n+' – PDFDesk';draw()}else{const c=hashCat();if(c&&CATS.includes(c))cat=c;home()}
 </script></body></html>
