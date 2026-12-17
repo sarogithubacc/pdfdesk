@@ -1,0 +1,21 @@
+# HOST REFERENCE ONLY — this is NOT the deploy source on the server.
+# The running pdfdesk container is deployed by Dockhand (stack "pdfdesk",
+# pinned local image pdfdesk-pdfdesk:latest, no build, no published ports,
+# attached to pangolin_frontend). This file mirrors those host settings so
+# the topology is visible in the repo; the upstream docker-compose.yml
+# (8080:3000 on the host) is for standalone/local use. Image rebuilds use
+# the Dockerfile directly: docker build -t pdfdesk-pdfdesk:latest .
+services:
+  pdfdesk:
+    build: .
+    container_name: pdfdesk
+    restart: unless-stopped
+    environment:
+      MAX_MB: "100"
+      CONCURRENCY: "2"
+      TIMEOUT_SEC: "180"
+    networks:
+      - pangolin_frontend
+networks:
+  pangolin_frontend:
+    external: true
